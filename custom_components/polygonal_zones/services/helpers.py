@@ -4,7 +4,7 @@ from homeassistant.core import HomeAssistant
 from homeassistant.helpers import device_registry as dr
 
 from ..const import DOMAIN
-from ..device_tracker import PolygonalZoneEntity
+from ..sensor import PolygonalZoneEntity
 
 
 def get_zone_idx(name: str, existing_zones: dict[str, any]) -> int | None:

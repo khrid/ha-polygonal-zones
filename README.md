@@ -1,10 +1,7 @@
-> ⚠️ **Deprecation Notice**
+> ℹ️ **Fork maintenu** de [MichelGerding/Homeassistant-polygonal-zones](https://github.com/MichelGerding/Homeassistant-polygonal-zones), dont l'auteur a arrêté le développement. Merci à lui pour le travail d'origine.
+> Ce fork garde l'intégration compatible avec les versions récentes de Home Assistant (voir [CHANGELOG](CHANGELOG.md)).
 >
-> This project is no longer actively maintained.  
-> No further updates, bug fixes, or security patches will be provided.
-> Use at your own risk — issues and pull requests may not receive a response.
->
-> Please consider using alternative or updated solutions for future development.
+> **Changement majeur en 2.0.0** : les zones sont exposées par des entités **`sensor`** (état = nom de la zone) au lieu de `device_tracker`.
 
 # Polygonal Zones
 
@@ -20,7 +17,7 @@ Installing the integration can be done using hacs but also manually. Installatio
 ### Install using hacs
 To install the integration using hacs you can either add the url to your custom repositories or use the button below
 
-[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=MichelGerding&repository=Homeassistant-polygonal-zones&category=integration)
+[![Open your Home Assistant instance and open a repository inside the Home Assistant Community Store.](https://my.home-assistant.io/badges/hacs_repository.svg)](https://my.home-assistant.io/redirect/hacs_repository/?owner=khrid&repository=ha-polygonal-zones&category=integration)
 
 
 ### Manual installation

@@ -53,6 +53,9 @@ async def save_zones(geojson: str, destination: Path, hass: HomeAssistant) -> No
 
     """
 
-    file = await hass.async_add_executor_job(open, destination, "w")
-    file.write(geojson)
-    file.close()
+    # Adapté : écriture complète hors de la boucle d'événements.
+    def _write() -> None:
+        with open(destination, "w", encoding="utf-8") as file:
+            file.write(geojson)
+
+    await hass.async_add_executor_job(_write)

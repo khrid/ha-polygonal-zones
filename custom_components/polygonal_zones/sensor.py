@@ -1,4 +1,8 @@
-"""Sensor for the polygonal_zones integration."""
+"""Sensor for the polygonal_zones integration.
+
+Adapte (09.12.2026) : capteur au lieu de traceur, la propriete de nom de
+zone des traceurs ne fonctionne plus a partir de HA 2027.7.
+"""
 
 from collections.abc import Callable, Coroutine
 import logging
@@ -7,7 +11,7 @@ from typing import Any
 
 import pandas as pd
 
-from homeassistant.components.device_tracker import SourceType, TrackerEntity
+from homeassistant.components.sensor import SensorEntity
 from homeassistant.config_entries import ConfigEntry
 from homeassistant.const import CONF_ENTITIES
 from homeassistant.core import HomeAssistant, ServiceCall, SupportsResponse
@@ -15,6 +19,7 @@ from homeassistant.helpers import entity_platform
 from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.entity import generate_entity_id
 from homeassistant.helpers.entity_platform import AddEntitiesCallback
+from homeassistant.helpers.event import async_track_state_change_event
 from homeassistant.helpers.restore_state import RestoreEntity
 
 from .const import (
@@ -70,7 +75,7 @@ async def async_setup_entry(
     for entity_id in entry.data.get(CONF_ENTITIES, []):
         entitiy_name = entity_id.split(".")[-1]
         base_id = generate_entity_id(
-            "device_tracker.polygonal_zones_{}", entitiy_name, hass=hass
+            "sensor.polygonal_zones_{}", entitiy_name, hass=hass
         )
 
         entity = PolygonalZoneEntity(
@@ -95,16 +100,13 @@ async def async_setup_entry(
     hass.data[DOMAIN][entry.entry_id] = entities
 
 
-class PolygonalZoneEntity(TrackerEntity, RestoreEntity):
+class PolygonalZoneEntity(SensorEntity, RestoreEntity):
     """Representation of a polygonal zone entity."""
 
     _zones: pd.DataFrame = pd.DataFrame([])
     _unsub: callable = None
 
-    _attr_location_name: str = None
-    _attr_latitude: float = None
-    _attr_longitude: float = None
-    _attr_gps_accuracy: float = None
+    _attr_icon = "mdi:vector-polygon"
 
     def __init__(
         self,
@@ -124,7 +126,6 @@ class PolygonalZoneEntity(TrackerEntity, RestoreEntity):
         self.entity_id = own_id
         self._attr_unique_id = own_id
 
-        self._attr_source_type = SourceType.GPS
         self._editable_file = editable_file
 
     async def async_added_to_hass(self) -> None:
@@ -140,7 +141,7 @@ class PolygonalZoneEntity(TrackerEntity, RestoreEntity):
                 "Restoring previous state for '%s': %s", self._entity_id, last_state
             )
             # Restore attributes like location, latitude, longitude, etc.
-            self._attr_location_name = last_state.state
+            self._attr_native_value = last_state.state
             self._attr_extra_state_attributes = last_state.attributes
 
         async def handle_hass_started(event):
@@ -164,8 +165,9 @@ class PolygonalZoneEntity(TrackerEntity, RestoreEntity):
             )
 
         # Register state listener
-        self._unsub = self.hass.bus.async_listen(
-            "state_changed", self._handle_state_change_builder()
+        # Adapte : n'ecoute que l'entite suivie au lieu de tous les state_changed.
+        self._unsub = async_track_state_change_event(
+            self.hass, [self._entity_id], self._handle_state_change_builder()
         )
 
     async def async_update_config(self, config_entry: ConfigEntry) -> None:
@@ -200,7 +202,7 @@ class PolygonalZoneEntity(TrackerEntity, RestoreEntity):
         _LOGGER.info(
             "State of entity '%s' changed. new zone: %s", self._attr_unique_id, zone
         )
-        self._attr_location_name = zone["name"] if zone is not None else "away"
+        self._attr_native_value = zone["name"] if zone is not None else "Ailleurs"
         self._attr_extra_state_attributes = {
             "source_entity": self._entity_id,
             "latitude": latitude,
@@ -268,16 +270,6 @@ class PolygonalZoneEntity(TrackerEntity, RestoreEntity):
     def zone_urls(self) -> list[str]:
         """List of the urls where the zones are stored."""
         return self._zones_urls
-
-    @property
-    def source_type(self) -> SourceType | str:
-        """The source type for the location service."""
-        return self._attr_source_type
-
-    @property
-    def location_name(self) -> str:
-        """Name of the zone the entity is in."""
-        return self._attr_location_name
 
     @property
     def device_info(self) -> DeviceInfo | None:
