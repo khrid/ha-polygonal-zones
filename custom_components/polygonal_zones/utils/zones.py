@@ -94,8 +94,8 @@ async def get_zones(
         # parse the geojson file into a pandas DataFrame.
         # We only want the relevant information.
         for feature in data["features"]:
-            if "priority" in feature:
-                priority = data["priority"]
+            if "priority" in feature.get("properties", {}):
+                priority = feature["properties"]["priority"]
             else:
                 priority = idx if prioritize else 0
 
@@ -132,7 +132,9 @@ def get_locations_zone(
         return None
 
     gps_point = Point(lon, lat)
-    buffer = gps_point.buffer(acc / 111320)
+    # Adapte : une precision de 0 (Volvo) donnait un tampon vide -> jamais dans
+    # une zone. On impose au moins 1 m.
+    buffer = gps_point.buffer(max(acc or 0, 1) / 111320)
 
     # Get the zones we might be in
     posible_zones = zones[buffer.intersects(zones["geometry"])]

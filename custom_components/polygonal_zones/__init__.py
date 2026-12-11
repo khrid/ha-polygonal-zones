@@ -10,7 +10,7 @@ from .const import DOMAIN
 from .services import register_services
 
 CONFIG_SCHEMA = cv.config_entry_only_config_schema(DOMAIN)
-PLATFORMS: list[Platform] = [Platform.DEVICE_TRACKER]
+PLATFORMS: list[Platform] = [Platform.SENSOR]
 _LOGGER = logging.getLogger(__name__)
 
 async def async_setup(hass: HomeAssistant, _config: dict) -> bool:
@@ -37,7 +37,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
         return True
 
     await hass.config_entries.async_forward_entry_setups(
-        entry, [Platform.DEVICE_TRACKER]
+        entry, PLATFORMS
     )
     entry.async_on_unload(entry.add_update_listener(async_reload_entry))
     return True
@@ -46,7 +46,7 @@ async def async_setup_entry(hass: HomeAssistant, entry: ConfigEntry) -> bool:
 async def async_unload_entry(hass: HomeAssistant, entry):
     """Unload a config entry."""
     unload_ok = await hass.config_entries.async_unload_platforms(
-        entry, ["device_tracker"]
+        entry, PLATFORMS
     )
     if unload_ok:
         hass.data[DOMAIN].pop(entry.entry_id)

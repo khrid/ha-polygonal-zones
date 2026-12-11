@@ -21,10 +21,12 @@ async def load_data(uri: str, hass: HomeAssistant) -> str:
             return await response.text()
     else:
         config_dir = hass.config.config_dir
-        file = await hass.async_add_executor_job(open, f"{config_dir}/{uri}", "r")
-        data = file.read()
-        file.close()
-        return data
+        # Adapté : lecture complète hors de la boucle d'événements.
+        def _read() -> str:
+            with open(f"{config_dir}/{uri}", encoding="utf-8") as file:
+                return file.read()
+
+        return await hass.async_add_executor_job(_read)
 
 
 REQUIRED_ATTRIBUTES = {"latitude", "longitude", "gps_accuracy"}
